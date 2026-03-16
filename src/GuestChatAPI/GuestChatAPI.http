@@ -1,0 +1,22 @@
+@GuestChatAPI_HostAddress = http://localhost:8080
+
+POST {{GuestChatAPI_HostAddress}}/api/chat/message
+Content-Type: application/json
+
+{
+  "guestName": "Jordan Lee",
+  "roomNumber": "504",
+  "message": "Please send fresh towels to room 504."
+}
+
+###
+
+GET {{GuestChatAPI_HostAddress}}/api/catalog/services
+
+###
+
+GET {{GuestChatAPI_HostAddress}}/api/catalog/menu
+
+###
+
+GET {{GuestChatAPI_HostAddress}}/api/knowledge/search?q=late checkout

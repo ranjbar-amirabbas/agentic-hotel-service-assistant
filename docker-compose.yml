@@ -1,0 +1,155 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: hotel-support-postgres
+    environment:
+      POSTGRES_DB: hotel_support
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d hotel_support"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  qdrant:
+    image: qdrant/qdrant:v1.13.4
+    container_name: hotel-support-qdrant
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    volumes:
+      - qdrant-data:/qdrant/storage
+
+  kafka:
+    image: apache/kafka:3.9.0
+    container_name: hotel-support-kafka
+    hostname: kafka
+    ports:
+      - "19092:19092"
+    environment:
+      CLUSTER_ID: MDEyMzQ1Njc4OUFCQ0RFRg
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://kafka:9092,CONTROLLER://kafka:9093,EXTERNAL://0.0.0.0:19092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://localhost:19092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list >/dev/null 2>&1"]
+      interval: 15s
+      timeout: 10s
+      retries: 12
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:v0.7.2
+    container_name: hotel-support-kafka-ui
+    depends_on:
+      kafka:
+        condition: service_healthy
+    ports:
+      - "8085:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: hotel-support
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+      KAFKA_CLUSTERS_0_READONLY: "false"
+
+  ollama:
+    image: ollama/ollama:0.6.0
+    container_name: hotel-support-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-data:/root/.ollama
+
+  guestchat-api:
+    build:
+      context: .
+      dockerfile: src/GuestChatAPI/Dockerfile
+    container_name: hotel-support-api
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+      ollama:
+        condition: service_started
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      DatabaseProvider: PostgreSql
+      ConnectionStrings__PostgreSql: Host=postgres;Port=5432;Database=hotel_support;Username=postgres;Password=postgres
+      ConnectionStrings__SqlServer: Server=sqlserver,1433;Database=hotel_support;User Id=sa;Password=Your_strong_password123;TrustServerCertificate=True
+      Kafka__BootstrapServers: kafka:9092
+      Kafka__ConsumerGroupPrefix: hotel-support
+      VectorStore__Provider: Qdrant
+      VectorStore__QdrantEndpoint: http://qdrant:6333
+      VectorStore__CollectionName: hotel-knowledge
+      Llm__Provider: Ollama
+      Llm__BaseUrl: http://ollama:11434
+      Llm__ChatModel: llama3.1:8b
+      Llm__EmbeddingModel: nomic-embed-text
+      Demo__SeedOnStartup: "true"
+    ports:
+      - "8080:8080"
+
+  knowledge-ingestion-worker:
+    build:
+      context: .
+      dockerfile: src/KnowledgeIngestionWorker/Dockerfile
+    container_name: hotel-support-ingestion
+    depends_on:
+      postgres:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+      ollama:
+        condition: service_started
+    environment:
+      DOTNET_ENVIRONMENT: Development
+      DatabaseProvider: PostgreSql
+      ConnectionStrings__PostgreSql: Host=postgres;Port=5432;Database=hotel_support;Username=postgres;Password=postgres
+      VectorStore__Provider: Qdrant
+      VectorStore__QdrantEndpoint: http://qdrant:6333
+      VectorStore__CollectionName: hotel-knowledge
+      Llm__Provider: Ollama
+      Llm__BaseUrl: http://ollama:11434
+      Llm__EmbeddingModel: nomic-embed-text
+      KnowledgeIngestion__SourcePath: /app/docs/hotel-knowledge
+
+  demo-ui:
+    build:
+      context: .
+      dockerfile: src/DemoUI/Dockerfile
+    container_name: hotel-support-demo-ui
+    depends_on:
+      guestchat-api:
+        condition: service_started
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      DemoApi__BaseUrl: http://guestchat-api:8080
+      DemoApi__PublicBaseUrl: http://localhost:8080
+    ports:
+      - "8081:8080"
+
+volumes:
+  postgres-data:
+  qdrant-data:
+  kafka-data:
+  ollama-data:

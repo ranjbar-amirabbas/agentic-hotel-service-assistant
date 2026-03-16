@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\BuildingBlocks\Common\Common.csproj" />
+    <ProjectReference Include="..\BuildingBlocks\LLM\LLM.csproj" />
+    <ProjectReference Include="..\BuildingBlocks\Persistence\Persistence.csproj" />
+    <ProjectReference Include="..\BuildingBlocks\RAG\RAG.csproj" />
+    <ProjectReference Include="..\BuildingBlocks\VectorStore\VectorStore.csproj" />
+  </ItemGroup>
+</Project>

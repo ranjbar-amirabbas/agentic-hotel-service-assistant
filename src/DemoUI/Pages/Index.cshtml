@@ -1,0 +1,93 @@
+@page
+@model DemoUI.Pages.IndexModel
+@{
+    ViewData["Title"] = "Hotel Guest Agentic Support Platform";
+}
+
+<section class="hero-shell">
+    <div class="hero-copy">
+        <span class="eyebrow">Real-time hotel operations AI</span>
+        <h1>Live guest chat with visible agent workflow, RAG retrieval, and Kafka-backed orchestration.</h1>
+        <p>
+            This demo simulates a hotel guest support conversation and exposes the internal execution trace
+            so the platform can be shown in technical interviews and product walkthroughs.
+        </p>
+    </div>
+    <div class="hero-controls">
+        <label>
+            Guest name
+            <input id="guestName" value="Jordan Lee" />
+        </label>
+        <label>
+            Room number
+            <input id="roomNumber" value="504" />
+        </label>
+        <div class="scenario-row">
+            <button class="scenario-button" data-scenario="Please send fresh towels to room 504.">Request fresh towels</button>
+            <button class="scenario-button" data-scenario="Can you show me the dinner menu?">Ask for dinner menu</button>
+            <button class="scenario-button" data-scenario="The AC in my room is not working.">Report broken AC</button>
+            <button class="scenario-button" data-scenario="I need my bed sheets changed in room 504.">Request bed sheet replacement</button>
+            <button class="scenario-button" data-scenario="Can I get a late checkout tomorrow for room 504?">Ask for late checkout</button>
+            <button class="scenario-button" data-scenario="What time is breakfast served?">Ask for breakfast hours</button>
+        </div>
+    </div>
+</section>
+
+<section class="workspace-grid" data-api-base="@Model.PublicApiBaseUrl">
+    <article class="panel chat-panel">
+        <div class="panel-header">
+            <h2>Live Guest Chat</h2>
+            <span id="connectionStatus" class="status-pill">Disconnected</span>
+        </div>
+        <div id="chatMessages" class="chat-messages"></div>
+        <div class="composer">
+            <textarea id="messageInput" rows="3" placeholder="Type a guest request..."></textarea>
+            <button id="sendMessageButton" class="primary-button">Send message</button>
+        </div>
+    </article>
+
+    <article class="panel">
+        <div class="panel-header"><h2>Agent Execution Timeline</h2></div>
+        <ul id="timeline" class="event-list"></ul>
+    </article>
+
+    <article class="panel">
+        <div class="panel-header"><h2>Retrieved Knowledge</h2></div>
+        <div id="knowledgePanel" class="stack-list"></div>
+    </article>
+
+    <article class="panel">
+        <div class="panel-header"><h2>Intent and Entities</h2></div>
+        <pre id="intentPanel" class="json-block">Waiting for workflow...</pre>
+    </article>
+
+    <article class="panel">
+        <div class="panel-header"><h2>Service Request</h2></div>
+        <pre id="serviceRequestPanel" class="json-block">No service request yet.</pre>
+    </article>
+
+    <article class="panel">
+        <div class="panel-header"><h2>Kafka Events</h2></div>
+        <div id="kafkaEventsPanel" class="stack-list"></div>
+    </article>
+
+    <article class="panel">
+        <div class="panel-header"><h2>Final AI Response</h2></div>
+        <div id="finalResponsePanel" class="final-response">No response yet.</div>
+    </article>
+
+    <article class="panel">
+        <div class="panel-header"><h2>Hotel Service Catalog</h2></div>
+        <div id="catalogPanel" class="stack-list"></div>
+    </article>
+
+    <article class="panel">
+        <div class="panel-header"><h2>Menu Panel</h2></div>
+        <div id="menuPanel" class="stack-list"></div>
+    </article>
+</section>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/%40microsoft/signalr@8.0.7/dist/browser/signalr.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+}
